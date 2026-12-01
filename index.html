@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Volumen">
+<meta name="theme-color" content="#2b59c3">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Volumen de Gon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: una columna para el celular; pestañas arriba; cada ejercicio es una ficha con su registro de pesos. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --ink: #16191f;
+  --muted: #5b6270;
+  --line: #dde0e6;
+  --accent: #2b59c3;      /* azul acero, como los discos de 20 kg */
+  --accent-ink: #ffffff;
+  --accent-soft: #e5ecfa;
+  --warm: #b5520f;        /* kcal y avisos */
+  --good: #1f7a4a;
+  --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111318; --surface: #1a1d24; --ink: #eceef2; --muted: #9aa1ae; --line: #2c3039;
+    --accent: #6f95ef; --accent-ink: #0d1220; --accent-soft: #1e2840; --warm: #f0995a; --good: #5cc08a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111318; --surface: #1a1d24; --ink: #eceef2; --muted: #9aa1ae; --line: #2c3039;
+  --accent: #6f95ef; --accent-ink: #0d1220; --accent-soft: #1e2840; --warm: #f0995a; --good: #5cc08a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 40px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header.top { padding-top: 18px; display: flex; flex-direction: column; gap: 4px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; letter-spacing: .3px; margin: 0; text-transform: uppercase; line-height: 1; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.stat { font-size: 12.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+.stat b { color: var(--ink); font-weight: 600; }
+
+nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+nav.tabs a { text-align: center; text-decoration: none; color: var(--muted); font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: .5px; text-transform: uppercase; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+nav.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+h2 { font-family: var(--display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .3px; margin: 8px 0 0; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.days button { font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0; }
+.days button .d { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.days button .t { font-size: 11.5px; color: var(--muted); }
+.days button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.days button[aria-pressed="true"] .t { color: var(--accent); }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.ex { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ex-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.ex-head h3 { min-width: 0; }
+.sets { font-family: var(--display); font-weight: 700; font-size: 20px; white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; }
+.last { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.last b { color: var(--ink); }
+.last .up { color: var(--good); font-weight: 600; }
+.log { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.log label { display: flex; flex-direction: column; font-size: 11.5px; color: var(--muted); gap: 2px; min-width: 0; }
+.log input { font: inherit; font-size: 16px; width: 100%; min-width: 0; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.log button { align-self: end; font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 9px 14px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.log button:disabled { opacity: .5; cursor: default; }
+.hist { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hist span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+.note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--warm); padding: 4px 10px; }
+
+.meal { display: flex; flex-direction: column; gap: 8px; }
+.opt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; display: flex; flex-direction: column; gap: 3px; }
+.opt-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.nums { font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.nums b { color: var(--warm); font-weight: 600; }
+.opt p { font-size: 14px; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.total td { font-weight: 700; border-bottom: 0; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.tag.no { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.storage { font-size: 12px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: no-preference) { nav.tabs a, .days button { transition: background-color .15s, border-color .15s; } }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.backup { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.backup button, .backup label { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+.backup input { display: none; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Volumen de Gon</h1>
+    <p class="muted small">Ganar masa muscular · vuelta al gimnasio</p>
+    <div class="stats">
+      <span class="stat"><b>72 kg</b> · 1,84 m</span>
+      <span class="stat"><b>4 días</b> por semana</span>
+      <span class="stat"><b>~3.000</b> kcal/día</span>
+      <span class="stat"><b>115–145 g</b> proteína</span>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#rutina" data-view="rutina">Rutina</a>
+    <a href="#comidas" data-view="comidas">Comidas</a>
+    <a href="#suplementos" data-view="suplementos">Suplementos</a>
+  </nav>
+
+  <!-- RUTINA -->
+  <section id="v-rutina" class="wrap" style="gap:12px">
+    <div class="days" role="group" aria-label="Día de entrenamiento" id="days"></div>
+    <p class="muted small" id="day-note"></p>
+    <div class="list" id="exercises"></div>
+    <p class="storage" id="storage-note">Tus pesos se guardan en este celular.</p>
+    <div class="backup">
+      <button type="button" id="export">Exportar copia</button>
+      <label for="import">Importar copia<input type="file" id="import" accept="application/json,.json"></label>
+    </div>
+
+    <details>
+      <summary>Cómo progresar</summary>
+      <ul>
+        <li><b>Semanas 1 y 2:</b> pesos con los que te sobren 3 repeticiones en cada serie.</li>
+        <li><b>Desde la semana 3:</b> que te sobren 1 o 2.</li>
+        <li><b>Subir peso:</b> cuando llegues al máximo del rango en todas las series con buena técnica, subí 2,5 kg (o el escalón siguiente de mancuerna) y volvé al mínimo del rango.</li>
+        <li><b>Descansos:</b> 2–3 min en los dos primeros ejercicios del día; 1–1,5 min en el resto.</li>
+        <li><b>Cada 6 a 8 semanas:</b> una semana liviana con la mitad de las series.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Muñeca izquierda</summary>
+      <ul>
+        <li>Muñeca recta, alineada con el antebrazo al empujar. Muñequeras en los press.</li>
+        <li>Straps en los ejercicios de tirar pesado (remo, rumano, dominadas).</li>
+        <li>Evitar por ahora: curl con barra recta, press francés con barra, flexiones con la palma plana y sentadilla frontal con agarre de clean.</li>
+        <li>Si algo molesta, cambialo por la versión en máquina o polea.</li>
+        <li>Si el dolor es punzante o sigue después de entrenar, consultá a un traumatólogo o kinesiólogo.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- COMIDAS -->
+  <section id="v-comidas" class="wrap" style="gap:12px" hidden>
+    <p class="note">Objetivo: <b>3.000–3.100 kcal</b> por día (mantenimiento estimado ~2.700). Pesate una vez por semana, a la mañana y en ayunas. Si en 2 semanas no subís, sumá ~200 kcal. Valores aproximados.</p>
+    <div id="meals" class="wrap" style="gap:12px"></div>
+
+    <h2>Ejemplo de un día</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Comida</th><th>Opción</th><th class="n">kcal</th><th class="n">Prot.</th></tr></thead>
+        <tbody>
+          <tr><td>Desayuno</td><td>Licuado</td><td class="n">700</td><td class="n">45 g</td></tr>
+          <tr><td>Almuerzo</td><td>Fideos con boloñesa</td><td class="n">780</td><td class="n">50 g</td></tr>
+          <tr><td>Merienda</td><td>Tostadas con palta</td><td class="n">425</td><td class="n">22 g</td></tr>
+          <tr><td>Cena</td><td>Carne con papas</td><td class="n">790</td><td class="n">54 g</td></tr>
+          <tr><td>Colación</td><td>Frutos secos y banana</td><td class="n">280</td><td class="n">6 g</td></tr>
+          <tr class="total"><td colspan="2">Total</td><td class="n">~2.975</td><td class="n">~177 g</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details>
+      <summary>Tips</summary>
+      <ul>
+        <li>Cociná por tandas: el domingo, arroz, pollo y carne para 3 o 4 días.</li>
+        <li>Si te cuesta comer tanto, sumá calorías líquidas (licuado, leche) y un chorrito de aceite de oliva en las comidas.</li>
+        <li>Pasarse un poco de proteína no es problema: un día con mucha carne podés saltear la whey.</li>
+        <li>Dormí entre 7 y 9 horas.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- SUPLEMENTOS -->
+  <section id="v-suplementos" class="wrap" style="gap:12px" hidden>
+    <div class="card">
+      <span class="tag">Sí</span>
+      <h3>Creatina monohidrato</h3>
+      <ul>
+        <li>3 a 5 g por día, todos los días, también los que no entrenás. Sin carga inicial.</li>
+        <li>A cualquier hora; lo importante es no cortarla.</li>
+        <li>Al principio subís 1–2 kg de agua dentro del músculo: es normal.</li>
+        <li>Si tenés algún problema de riñón, consultá antes a un médico.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag">Sí, como ayuda</span>
+      <h3>Proteína en polvo (whey)</h3>
+      <ul>
+        <li>Objetivo total del día: 115–145 g de proteína.</li>
+        <li>1 o 2 scoops por día (25–50 g); el resto, de la comida.</li>
+        <li>Si la leche te cae mal: whey isolate.</li>
+        <li>A cualquier hora: cuenta el total del día.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag no">Opcional</span>
+      <ul>
+        <li>Café o cafeína antes de entrenar.</li>
+        <li>Vitamina D, solo si un análisis te da baja.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag no">No hace falta</span>
+      <p class="muted">BCAA, glutamina, quemadores, potenciadores de testosterona y mass gainers.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DAYS = [
+    { id: "d1", name: "Superior A", ex: [
+      ["d1-banca", "Press de banca con mancuernas (palmas semienfrentadas)", "3 × 6–8"],
+      ["d1-remo", "Remo en máquina con pecho apoyado, agarre neutro", "3 × 8–10"],
+      ["d1-hombro", "Press de hombros con mancuernas, agarre neutro", "3 × 8–10"],
+      ["d1-jalon", "Jalón al pecho con agarre neutro (triángulo)", "3 × 8–12"],
+      ["d1-martillo", "Curl martillo con mancuernas", "2 × 10–12"],
+      ["d1-triceps", "Extensión de tríceps en polea con cuerda", "2 × 10–12"] ] },
+    { id: "d2", name: "Piernas A", ex: [
+      ["d2-hack", "Sentadilla hack (o con barra, agarre ancho y muñeca recta)", "3 × 6–8"],
+      ["d2-rumano", "Peso muerto rumano con barra, con straps", "3 × 8"],
+      ["d2-prensa", "Prensa", "3 × 10–12"],
+      ["d2-femoral", "Curl femoral sentado", "3 × 10–12"],
+      ["d2-gemelos", "Gemelos de pie", "3 × 10–15"],
+      ["d2-abs", "Crunch en polea", "3 × 12–15"] ] },
+    { id: "d3", name: "Superior B", ex: [
+      ["d3-inclinado", "Press inclinado en máquina", "3 × 8–10"],
+      ["d3-dominadas", "Dominadas asistidas con agarre neutro (o jalón)", "3 × 6–10"],
+      ["d3-remobaja", "Remo en polea baja, agarre neutro", "3 × 10–12"],
+      ["d3-laterales", "Elevaciones laterales en polea o con mancuernas", "3 × 12–15"],
+      ["d3-peck", "Peck deck (aperturas en máquina)", "2 × 12–15"],
+      ["d3-martillo", "Curl martillo en polea con cuerda", "2 × 10–12"],
+      ["d3-triceps", "Extensión de tríceps sobre la cabeza con cuerda", "2 × 10–12"] ] },
+    { id: "d4", name: "Piernas B", ex: [
+      ["d4-hip", "Hip thrust con barra", "3 × 8–10"],
+      ["d4-bulgara", "Sentadilla búlgara en Smith (por pierna)", "3 × 8–10"],
+      ["d4-cuadriceps", "Extensión de cuádriceps", "3 × 12–15"],
+      ["d4-femoral", "Curl femoral acostado", "3 × 10–12"],
+      ["d4-gemelos", "Gemelos sentado", "3 × 12–15"],
+      ["d4-abs", "Crunch en máquina o rueda abdominal", "3 × 10–15"] ] }
+  ];
+  var MEALS = [
+    ["Desayunos", "~650–700 kcal", [
+      ["Licuado", "300 ml de leche entera, banana, 50 g de avena, 1 cda de mantequilla de maní y 1 scoop de whey", 700, 45],
+      ["Huevos", "3 huevos revueltos, 2 tostadas integrales, 1 fruta y café con leche", 650, 35],
+      ["Yogur", "200 g de yogur entero, 60 g de granola, banana y 1 scoop de whey", 640, 38] ]],
+    ["Almuerzos", "~750–850 kcal", [
+      ["Pollo con arroz", "150 g de pechuga cocida, 250 g de arroz cocido, verduras y 1 cda de aceite de oliva", 750, 55],
+      ["Milanesas", "2 milanesas de carne al horno, 250 g de puré de papa y ensalada con aceite", 810, 47],
+      ["Fideos con boloñesa", "120 g de fideos secos, salsa con 150 g de carne picada y queso rallado", 780, 50] ]],
+    ["Meriendas", "~450–500 kcal", [
+      ["Sándwich", "2 rebanadas de pan, 60 g de jamón cocido, 2 fetas de queso y 1 fruta", 445, 25],
+      ["Tostadas con palta", "2 tostadas, ½ palta y 2 huevos", 425, 22],
+      ["Yogur con frutos secos", "Yogur, 1 scoop de whey, 30 g de frutos secos y 1 fruta", 510, 38] ]],
+    ["Cenas", "~750–850 kcal", [
+      ["Carne con papas", "180 g de carne cocida (nalga, bife o cuadril), 300 g de papas al horno y ensalada con aceite", 790, 54],
+      ["Pescado con arroz", "200 g de merluza o salmón, 250 g de arroz cocido, verduras con aceite y 1 pan", 825, 45],
+      ["Wraps", "2 tortillas de trigo grandes, 150 g de pollo, 40 g de queso y ½ palta", 810, 64] ]],
+    ["Colación extra", "~300 kcal, para los días que no llegás", [
+      ["Frutos secos y banana", "Un puñado de frutos secos (30 g) y una banana", 280, 6],
+      ["Leche con maní", "Un vaso de leche con 2 cucharadas de mantequilla de maní", 330, 14] ]]
+  ];
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  /* ---------- registros: se guardan en este dispositivo ---------- */
+  var LOCAL_KEY = "volumen-gon-log";
+  var entries = [];
+  try { entries = JSON.parse(store(LOCAL_KEY) || "[]") || []; } catch (e) { entries = []; }
+  function persist() { store(LOCAL_KEY, JSON.stringify(entries.slice(0, 5000))); }
+  var saver = function (en) { entries.unshift(en); persist(); render(); return Promise.resolve(); };
+
+  document.getElementById("export").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(entries, null, 1)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "volumen-registros-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+  document.getElementById("import").addEventListener("change", function (ev) {
+    var f = ev.target.files && ev.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var note = document.getElementById("storage-note");
+      try {
+        var data = JSON.parse(r.result);
+        if (!Array.isArray(data)) throw new Error("formato");
+        var seen = {}; entries.forEach(function (e) { seen[e.ex + e.at] = 1; });
+        var added = 0;
+        data.forEach(function (e) {
+          if (e && typeof e.ex === "string" && typeof e.at === "string" && Number(e.kg) >= 0 && Number(e.reps) > 0 && !seen[e.ex + e.at]) {
+            entries.push({ ex: e.ex, kg: Number(e.kg), reps: Number(e.reps), at: e.at }); seen[e.ex + e.at] = 1; added++;
+          }
+        });
+        entries.sort(function (x, y) { return x.at < y.at ? 1 : -1; });
+        persist(); render();
+        note.textContent = "Importados " + added + " registros.";
+      } catch (e) { note.textContent = "Ese archivo no es una copia de esta página."; }
+      ev.target.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  /* ---------- rutina ---------- */
+  var current = store("volumen-gon-dia") || "d1";
+  var daysEl = document.getElementById("days");
+  DAYS.forEach(function (d, i) {
+    var b = el("button"); b.type = "button"; b.id = "day-" + d.id;
+    b.appendChild(el("span", "d", "Día " + (i + 1)));
+    b.appendChild(el("span", "t", d.name));
+    b.addEventListener("click", function () { current = d.id; store("volumen-gon-dia", d.id); render(); });
+    daysEl.appendChild(b);
+  });
+
+  function render() {
+    var day = DAYS.filter(function (d) { return d.id === current; })[0] || DAYS[0];
+    Array.prototype.forEach.call(daysEl.children, function (b, i) { b.setAttribute("aria-pressed", DAYS[i].id === day.id ? "true" : "false"); });
+    var dayDates = entries.filter(function (e) { return e.ex && e.ex.indexOf(day.id + "-") === 0; }).map(function (e) { return e.at; });
+    document.getElementById("day-note").textContent = dayDates.length ? "Última vez que hiciste este día: " + fmtDate(dayDates[0]) + "." : "Todavía no anotaste pesos de este día.";
+
+    var list = document.getElementById("exercises");
+    var focusedId = document.activeElement && document.activeElement.id;
+    var drafts = {};
+    list.querySelectorAll("input").forEach(function (i) { drafts[i.id] = i.value; });
+    list.textContent = "";
+    day.ex.forEach(function (x) {
+      var id = x[0], mine = entries.filter(function (e) { return e.ex === id; });
+      var card = el("article", "ex");
+      var head = el("div", "ex-head");
+      head.appendChild(el("h3", null, x[1]));
+      head.appendChild(el("span", "sets", x[2]));
+      card.appendChild(head);
+
+      var last = el("p", "last");
+      if (mine.length) {
+        last.appendChild(document.createTextNode("Última: "));
+        last.appendChild(el("b", null, mine[0].kg + " kg × " + mine[0].reps));
+        last.appendChild(document.createTextNode(" · " + fmtDate(mine[0].at)));
+        var prev = mine.filter(function (e) { return e.kg !== mine[0].kg; })[0];
+        if (prev && Number(mine[0].kg) > Number(prev.kg)) { last.appendChild(document.createTextNode(" ")); last.appendChild(el("span", "up", "↑ +" + (Math.round((mine[0].kg - prev.kg) * 10) / 10) + " kg")); }
+      } else { last.textContent = "Sin registros todavía."; }
+      card.appendChild(last);
+
+      var form = el("form", "log");
+      var lk = el("label", null, "Peso (kg)"), ik = el("input"); ik.id = id + "-kg"; ik.type = "number"; ik.inputMode = "decimal"; ik.step = "0.5"; ik.min = "0"; ik.placeholder = mine.length ? String(mine[0].kg) : "kg";
+      var lr = el("label", null, "Reps"), ir = el("input"); ir.id = id + "-reps"; ir.type = "number"; ir.inputMode = "numeric"; ir.min = "1"; ir.step = "1"; ir.placeholder = mine.length ? String(mine[0].reps) : "reps";
+      if (drafts[ik.id]) ik.value = drafts[ik.id];
+      if (drafts[ir.id]) ir.value = drafts[ir.id];
+      lk.appendChild(ik); lr.appendChild(ir);
+      var btn = el("button", null, "Anotar"); btn.type = "submit"; btn.id = id + "-save";
+      form.appendChild(lk); form.appendChild(lr); form.appendChild(btn);
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var kg = parseFloat(ik.value || ik.placeholder), reps = parseInt(ir.value || ir.placeholder, 10);
+        if (!(kg >= 0) || !(reps > 0) || !saver) { ik.focus(); return; }
+        btn.disabled = true; btn.textContent = "…";
+        saver({ ex: id, kg: kg, reps: reps, at: new Date().toISOString() }).then(function () {
+          ik.value = ""; ir.value = ""; btn.textContent = "Anotado";
+          setTimeout(function () { btn.textContent = "Anotar"; btn.disabled = false; }, 1200);
+        }, function () { btn.textContent = "Reintentar"; btn.disabled = false; });
+      });
+      card.appendChild(form);
+
+      if (mine.length > 1) {
+        var h = el("div", "hist");
+        mine.slice(1, 5).forEach(function (e) { h.appendChild(el("span", null, fmtDate(e.at) + " · " + e.kg + "×" + e.reps)); });
+        card.appendChild(h);
+      }
+      list.appendChild(card);
+    });
+    if (focusedId) { var f = document.getElementById(focusedId); if (f) f.focus(); }
+  }
+
+  /* ---------- comidas ---------- */
+  var meals = document.getElementById("meals");
+  MEALS.forEach(function (m) {
+    var sec = el("div", "meal");
+    var h = el("h2", null, m[0]); sec.appendChild(h);
+    sec.appendChild(el("p", "muted small", m[1]));
+    m[2].forEach(function (o) {
+      var c = el("div", "opt"), hd = el("div", "opt-head");
+      hd.appendChild(el("h3", null, o[0]));
+      var n = el("span", "nums"); n.appendChild(el("b", null, o[2] + " kcal")); n.appendChild(document.createTextNode(" · " + o[3] + " g prot."));
+      hd.appendChild(n); c.appendChild(hd);
+      c.appendChild(el("p", null, o[1]));
+      sec.appendChild(c);
+    });
+    meals.appendChild(sec);
+  });
+
+  /* ---------- pestañas ---------- */
+  var VIEWS = ["rutina", "comidas", "suplementos"];
+  function route() {
+    var v = (location.hash || "").slice(1); if (VIEWS.indexOf(v) < 0) v = "rutina";
+    VIEWS.forEach(function (n) { document.getElementById("v-" + n).hidden = n !== v; });
+    document.querySelectorAll("nav.tabs a").forEach(function (a) { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  window.addEventListener("hashchange", route);
+  route();
+  render();
+})();
+</script>
+</body>
+</html>
