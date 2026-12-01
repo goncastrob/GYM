@@ -237,7 +237,8 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
     <details class="tips">
       <summary>Muñeca izquierda</summary>
       <ul>
-        <li>Muñeca recta, alineada con el antebrazo al empujar. Muñequeras en los press.</li>
+        <li>Muñeca recta, alineada con el antebrazo al empujar. Muñequeras en los press, sobre todo en el press plano con barra: la barra apoya sobre la base de la palma, no en los dedos.</li>
+        <li>Si el press plano con barra te molesta la muñeca, hacelo con mancuernas y las palmas semienfrentadas.</li>
         <li>Straps en los ejercicios de tirar pesado (remo, rumano, dominadas).</li>
         <li>Evitar por ahora: curl con barra recta, press francés con barra, flexiones con la palma plana y sentadilla frontal con agarre de clean.</li>
         <li>Si algo molesta, cambialo por la versión en máquina o polea.</li>
@@ -358,7 +359,7 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
   /* ======================= datos ======================= */
   var DAYS = [
     { id: "d1", name: "Superior A", ex: [
-      ["d1-banca", "Press de banca con mancuernas (palmas semienfrentadas)", "3 × 6–8", 3],
+      ["d1-plano", "Press plano con barra (con muñequeras)", "3 × 6–8", 3],
       ["d1-remo", "Remo en máquina con pecho apoyado, agarre neutro", "3 × 8–10", 3],
       ["d1-hombro", "Press de hombros con mancuernas, agarre neutro", "3 × 8–10", 3],
       ["d1-jalon", "Jalón al pecho con agarre neutro (triángulo)", "3 × 8–12", 3],
@@ -370,7 +371,7 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
       ["d2-prensa", "Prensa", "3 × 10–12", 3],
       ["d2-femoral", "Curl femoral sentado", "3 × 10–12", 3],
       ["d2-gemelos", "Gemelos de pie", "3 × 10–15", 3],
-      ["d2-abs", "Crunch en polea", "3 × 12–15", 3] ] },
+      ["d2-rodillas", "Elevación de rodillas en silla romana (antebrazos apoyados)", "3 × 10–15", 3] ] },
     { id: "d3", name: "Superior B", ex: [
       ["d3-inclinado", "Press inclinado en máquina", "3 × 8–10", 3],
       ["d3-dominadas", "Dominadas asistidas con agarre neutro (o jalón)", "3 × 6–10", 3],
@@ -380,12 +381,12 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
       ["d3-martillo", "Curl martillo en polea con cuerda", "2 × 10–12", 2],
       ["d3-triceps", "Extensión de tríceps sobre la cabeza con cuerda", "2 × 10–12", 2] ] },
     { id: "d4", name: "Piernas B", ex: [
-      ["d4-hip", "Hip thrust con barra", "3 × 8–10", 3],
+      ["d4-hiper", "Hiperextensiones en banco de 45° (disco al pecho cuando sea fácil)", "3 × 10–12", 3],
       ["d4-bulgara", "Sentadilla búlgara en Smith (por pierna)", "3 × 8–10", 3],
       ["d4-cuadriceps", "Extensión de cuádriceps", "3 × 12–15", 3],
       ["d4-femoral", "Curl femoral acostado", "3 × 10–12", 3],
-      ["d4-gemelos", "Gemelos sentado", "3 × 12–15", 3],
-      ["d4-abs", "Crunch en máquina o rueda abdominal", "3 × 10–15", 3] ] }
+      ["d4-gemelos-prensa", "Gemelos en la prensa", "3 × 12–15", 3],
+      ["d4-plancha", "Plancha sobre antebrazos", "3 × 30–60 s", 3, "seg"] ] }
   ];
   var EXNAME = {}; DAYS.forEach(function (d) { d.ex.forEach(function (x) { EXNAME[x[0]] = x[1]; }); });
 
@@ -487,6 +488,11 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var SVGNS = "http://www.w3.org/2000/svg";
   function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  var TIMED = {}; DAYS.forEach(function (d) { d.ex.forEach(function (x) { if (x[4] === "seg") TIMED[x[0]] = 1; }); });
+  function setTxt(e, long) {
+    if (TIMED[e.ex]) return e.reps + " s" + (e.kg > 0 ? " +" + nf(e.kg) + " kg" : "");
+    return nf(e.kg) + (long ? " kg × " : "×") + e.reps;
+  }
   function nf(n) { return (Math.round(n * 10) / 10).toLocaleString("es-AR"); }
 
   function lineChart(points, unit) {
@@ -604,9 +610,9 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
       var tr = el("div", "today"); tr.appendChild(document.createTextNode("Hoy:"));
       for (var s = 0; s < x[3]; s++) {
         var t = todaySets[s];
-        tr.appendChild(el("span", "pill" + (t ? " on" : ""), t ? (nf(t.kg) + "×" + t.reps) : "Serie " + (s + 1)));
+        tr.appendChild(el("span", "pill" + (t ? " on" : ""), t ? setTxt(t) : "Serie " + (s + 1)));
       }
-      for (var s2 = x[3]; s2 < todaySets.length; s2++) tr.appendChild(el("span", "pill on", nf(todaySets[s2].kg) + "×" + todaySets[s2].reps));
+      for (var s2 = x[3]; s2 < todaySets.length; s2++) tr.appendChild(el("span", "pill on", setTxt(todaySets[s2])));
       body.appendChild(tr);
 
       var prevSession = mine.filter(function (e) { return ymd(new Date(e.at)) !== today; });
@@ -615,15 +621,17 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
         var lastDay = ymd(new Date(prevSession[0].at));
         var lastSets = prevSession.filter(function (e) { return ymd(new Date(e.at)) === lastDay; }).reverse();
         last.appendChild(document.createTextNode("Última vez (" + fmtDate(prevSession[0].at) + ", semana " + weekOf(prevSession[0].at) + "): "));
-        last.appendChild(el("b", null, lastSets.map(function (e) { return nf(e.kg) + "×" + e.reps; }).join(" · ")));
-      } else { last.textContent = "Primera vez: elegí un peso cómodo."; }
+        last.appendChild(el("b", null, lastSets.map(function (e) { return setTxt(e); }).join(" · ")));
+      } else { last.textContent = x[4] === "seg" ? "Primera vez: aguantá lo que puedas con el cuerpo recto." : "Primera vez: elegí un peso cómodo."; }
       body.appendChild(last);
 
       var form = el("form", "log");
       var lk = el("label", null, "Peso (kg)"), ik = el("input"); ik.id = id + "-kg"; ik.type = "number"; ik.inputMode = "decimal"; ik.step = "0.5"; ik.min = "0";
       var ref = todaySets.length ? todaySets[todaySets.length - 1] : (prevSession[0] || null);
       ik.placeholder = ref ? String(ref.kg) : "kg";
-      var lr = el("label", null, "Reps"), ir = el("input"); ir.id = id + "-reps"; ir.type = "number"; ir.inputMode = "numeric"; ir.min = "1"; ir.step = "1"; ir.placeholder = ref ? String(ref.reps) : "reps";
+      var timed = x[4] === "seg";
+      if (timed) { lk.firstChild.textContent = "Peso extra (kg)"; }
+      var lr = el("label", null, timed ? "Segundos" : "Reps"), ir = el("input"); ir.id = id + "-reps"; ir.type = "number"; ir.inputMode = "numeric"; ir.min = "1"; ir.step = "1"; ir.placeholder = ref ? String(ref.reps) : "reps";
       if (drafts[ik.id]) ik.value = drafts[ik.id]; if (drafts[ir.id]) ir.value = drafts[ir.id];
       lk.appendChild(ik); lr.appendChild(ir);
       var btn = el("button", null, "Anotar serie"); btn.type = "submit"; btn.id = id + "-save";
@@ -653,13 +661,14 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
       var sum = el("summary", null, weeks.length ? "Evolución por semana (" + weeks.length + ")" : "Evolución por semana");
       evo.appendChild(sum);
       if (weeks.length) {
-        evo.appendChild(lineChart(weeks.map(function (w) { return { label: "S" + w.w, value: w.kg }; }), "kg"));
+        evo.appendChild(lineChart(weeks.map(function (w) { return { label: "S" + w.w, value: TIMED[id] ? w.reps : w.kg }; }), TIMED[id] ? "s" : "kg"));
         var tw = el("div", "tbl-wrap"), tb = el("table");
         var hr = el("tr"); hr.appendChild(el("th", null, "Semana")); hr.appendChild(el("th", "n", "Mejor serie")); hr.appendChild(el("th", "n", "Cambio")); tb.appendChild(hr);
         weeks.slice().reverse().forEach(function (w, i, arr) {
-          var r = el("tr"); r.appendChild(el("td", null, "Semana " + w.w)); r.appendChild(el("td", "n", nf(w.kg) + " kg × " + w.reps));
+          var r = el("tr"); r.appendChild(el("td", null, "Semana " + w.w)); r.appendChild(el("td", "n", setTxt({ ex: id, kg: w.kg, reps: w.reps }, true)));
           var prev = arr[i + 1], c = el("td", "n");
-          if (prev) { var dlt = w.kg - prev.kg; c.textContent = dlt > 0 ? "+" + nf(dlt) + " kg" : dlt < 0 ? nf(dlt) + " kg" : (w.reps > prev.reps ? "+" + (w.reps - prev.reps) + " reps" : "="); if (dlt > 0 || (dlt === 0 && w.reps > prev.reps)) c.className = "n up"; }
+          if (prev && TIMED[id]) { var ds = w.reps - prev.reps; c.textContent = ds > 0 ? "+" + ds + " s" : ds < 0 ? ds + " s" : "="; if (ds > 0) c.className = "n up"; }
+          else if (prev) { var dlt = w.kg - prev.kg; c.textContent = dlt > 0 ? "+" + nf(dlt) + " kg" : dlt < 0 ? nf(dlt) + " kg" : (w.reps > prev.reps ? "+" + (w.reps - prev.reps) + " reps" : "="); if (dlt > 0 || (dlt === 0 && w.reps > prev.reps)) c.className = "n up"; }
           else c.textContent = "—";
           r.appendChild(c); tb.appendChild(r);
         });
@@ -755,7 +764,7 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
     var pb = document.getElementById("prs"); pb.textContent = "";
     if (prs.length) prs.slice(-6).reverse().forEach(function (p) {
       var r = el("div", "pr"); r.appendChild(el("span", null, EXNAME[p.ex].replace(/\s*\(.*\)$/, "")));
-      var v = el("b", "up", nf(p.kg) + " kg × " + p.reps); r.appendChild(v);
+      var v = el("b", "up", setTxt(p, true)); r.appendChild(v);
       r.appendChild(el("span", "when", "Semana " + weekOf(p.at) + " · " + fmtDate(p.at) + " · antes: " + nf(p.prev) + " kg"));
       pb.appendChild(r);
     });
@@ -766,11 +775,12 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
     var any = false;
     DAYS.forEach(function (d) { d.ex.forEach(function (x) {
       var w = bestByWeek(x[0]); if (!w.length) return; any = true;
-      var a = w[0], b = w[w.length - 1], r = el("tr");
+      var a = w[0], b = w[w.length - 1], r = el("tr"), tm = x[4] === "seg";
       r.appendChild(el("td", null, x[1].replace(/\s*\(.*\)$/, "")));
-      r.appendChild(el("td", "n", nf(a.kg) + " kg"));
-      r.appendChild(el("td", "n", nf(b.kg) + " kg"));
-      var pct = a.kg > 0 ? Math.round((b.kg - a.kg) / a.kg * 100) : 0;
+      r.appendChild(el("td", "n", tm ? a.reps + " s" : nf(a.kg) + " kg"));
+      r.appendChild(el("td", "n", tm ? b.reps + " s" : nf(b.kg) + " kg"));
+      var base = tm ? a.reps : a.kg, now = tm ? b.reps : b.kg;
+      var pct = base > 0 ? Math.round((now - base) / base * 100) : 0;
       r.appendChild(el("td", "n" + (pct > 0 ? " up" : ""), w.length > 1 ? (pct > 0 ? "+" : "") + pct + "%" : "—"));
       tb.appendChild(r);
     }); });
