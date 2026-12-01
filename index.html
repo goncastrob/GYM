@@ -349,6 +349,7 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
   </details>
 </div>
 
+<script src="data-ejercicios.js"></script>
 <script src="data-comidas.js"></script>
 <script>
 (function () {
@@ -586,8 +587,8 @@ details.tips ul { margin: 8px 0 2px; padding-left: 18px; display: flex; flex-dir
       var card = el("article", "ex" + (todaySets.length >= x[3] ? " done" : todaySets.length ? " partial" : ""));
 
       var media = el("button", "ex-media"); media.type = "button"; media.setAttribute("aria-label", "Ver el movimiento de " + x[1]);
-      var i0 = el("img"); i0.src = "img/ej/" + id + "-0.jpg"; i0.alt = x[1] + ": posición inicial"; i0.loading = "lazy";
-      var i1 = el("img", "f1"); i1.src = "img/ej/" + id + "-1.jpg"; i1.alt = x[1] + ": posición final"; i1.loading = "lazy";
+      var i0 = el("img"); i0.src = (window.EJ_IMG || {})[id + "-0"] || "img/ej/" + id + "-0.jpg"; i0.alt = x[1] + ": posición inicial"; 
+      var i1 = el("img", "f1"); i1.src = (window.EJ_IMG || {})[id + "-1"] || "img/ej/" + id + "-1.jpg"; i1.alt = x[1] + ": posición final"; 
       media.appendChild(i0); media.appendChild(i1);
       media.appendChild(el("span", "ex-num", String(idx + 1)));
       if (todaySets.length) media.appendChild(el("span", "ex-check", todaySets.length >= x[3] ? "✓ Hecho" : todaySets.length + " de " + x[3]));
